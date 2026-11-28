@@ -1,0 +1,67 @@
+# -*- mode: Perl -*-
+# /=====================================================================\ #
+# |  IEEEcsmag                                                          | #
+# | Implementation for LaTeXML                                          | #
+# |=====================================================================| #
+# | Part of LaTeXML:                                                    | #
+# |  Public domain software, produced as part of work done by the       | #
+# |  United States Government & not subject to copyright in the US.     | #
+# |---------------------------------------------------------------------| #
+# | Bruce Miller <bruce.miller@nist.gov>                        #_#     | #
+# | http://dlmf.nist.gov/LaTeXML/                              (o o)    | #
+# \=========================================================ooo==U==ooo=/ #
+package LaTeXML::Package::Pool;
+use strict;
+use warnings;
+use LaTeXML::Package;
+
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+# IEEEcsmag: the IEEE Computer Society magazines class (IEEE Software,
+# IEEE Computer, IEEE Security & Privacy, ...), built on IEEEtran.
+LoadClass('IEEEtran');
+RequirePackage('amsmath');
+RequirePackage('graphicx');
+RequirePackage('array');
+RequirePackage('color');
+
+#======================================================================
+# Issue metadata, printed only in the magazine's running heads.
+DefMacro('\jvol{}',    '');
+DefMacro('\jnum{}',    '');
+DefMacro('\jname{}',   '');
+DefMacro('\jtitle{}',  '');
+DefMacro('\jmonth{}',  '');
+DefMacro('\pubyear{}', '');
+DefMacro('\paper{}',   '');
+DefMacro('\doiinfo{}', '');
+DefMacro('\editor{}',  '');
+DefMacro('\mktht{}',   '');    # title height, written to .aux
+
+# Article type ("Theme", "Column", ...), set above the title.
+DefMacro('\sptitle{}', '\lx@add@pubnote[role=articletype]{#1}');
+# Affiliation of the preceding \author.
+DefMacro('\affil{}', '\lx@add@affiliation{#1}');
+
+#======================================================================
+# Body
+DefMacro('\chapteri{}', '#1');    # drop cap on the first letter
+DefMacro('\displayquote[]{}', '\begin{quote}#2\end{quote}');    # pull quote
+DefMacro('\FloatSep',           '');
+DefMacro('\ieeeguilsinglright', '\textcolor{bgcolor}{\guilsinglright}');
+
+# Table rules
+DefMacro('\Hline',   '\hline');
+DefMacro('\HHline',  '\hline');
+DefMacro('\colrule', '\hline');
+DefMacro('\toprule', '\hline');
+DefMacro('\botrule', '\hline');
+
+RawTeX(<<'EoTeX');
+\definecolor{bgcolor}{rgb}{0,0.42,0.64}
+\definecolor{dyellowcolor}{rgb}{0.98,0.70,0.29}
+\definecolor{syellowcolor}{rgb}{0.98,0.64,0.098}
+\definecolor{gray40}{gray}{0.60}
+EoTeX
+
+#======================================================================
+1;
