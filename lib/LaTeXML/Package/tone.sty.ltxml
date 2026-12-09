@@ -1,0 +1,37 @@
+# -*- mode: Perl -*-
+# /=====================================================================\ #
+# |  tone (part of tipa)                                                | #
+# | Implementation for LaTeXML                                          | #
+# |=====================================================================| #
+# | Part of LaTeXML:                                                    | #
+# |  Public domain software, not subject to copyright.                  | #
+# |---------------------------------------------------------------------| #
+# | Tone letters: \tone{51} gives the contour as Unicode tone letters,  | #
+# | 5 = extra high (U+02E5) ... 1 = extra low (U+02E9).                 | #
+# |---------------------------------------------------------------------| #
+# | Thomas Bäckdahl     												| #
+# | Code by Claude Opus 5.5												| #
+# \=====================================================================/ #
+package LaTeXML::Package::Pool;
+use strict;
+use warnings;
+use LaTeXML::Package;
+
+RequirePackage('tipa');
+
+# stem on the right (\tone, \stone) or on the left (\rtone)
+my %tone_right = (5 => "\x{02E5}", 4 => "\x{02E6}", 3 => "\x{02E7}", 2 => "\x{02E8}", 1 => "\x{02E9}");
+my %tone_left  = (5 => "\x{A712}", 4 => "\x{A713}", 3 => "\x{A714}", 2 => "\x{A715}", 1 => "\x{A716}");
+
+sub tone_letters {
+  my ($levels, $map) = @_;
+  # A repeated level (55) is one level tone letter, as tipa draws it
+  (my $digits = ToString($levels)) =~ s/(\d)\1+/$1/g;
+  my $string = join('', map { $$map{$_} // '' } split(//, $digits));
+  return T_OTHER($string); }
+
+DefMacro('\tone{}',  sub { tone_letters($_[1], \%tone_right); });
+DefMacro('\stone{}', sub { tone_letters($_[1], \%tone_right); });
+DefMacro('\rtone{}', sub { tone_letters($_[1], \%tone_left); });
+
+1;
