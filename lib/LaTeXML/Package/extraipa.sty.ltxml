@@ -28,7 +28,7 @@ DefAccent('\subcorner',    "\x{0349}", "\x{0349}", below => 1);    # Combining L
 DefAccent('\whistle',      "\x{034E}", "\x{02F0}", below => 1);    # Combining Upwards Arrow Below
 DefAccent('\sliding',      "\x{0362}", "\x{0362}", below => 1);    # Combining Double Rightwards Arrow Below
 DefAccent('\crtilde',      "\x{034A}", "\x{034A}");                # Combining Not Tilde Above
-DefAccent('\dottedtilde',  "\x{0303}\x{0307}", "\x{02DC}");        # Tilde + Dot Above (dotted tilde)
+DefAccent('\dottedtilde',  "\x{034B}", "\x{034B}");                # Combining Homothetic Above (IPA nasal escape, as in xunicode)
 DefAccent('\doubletilde',  "\x{034C}", "\x{034C}");                # Combining Almost Equal To Above
 DefAccent('\sublptr',      "\x{0354}", "\x{02F1}", below => 1);    # Combining Left Arrowhead Below
 DefAccent('\subrptr',      "\x{0355}", "\x{02F2}", below => 1);    # Combining Right Arrowhead Below

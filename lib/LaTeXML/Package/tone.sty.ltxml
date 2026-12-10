@@ -24,14 +24,21 @@ my %tone_right = (5 => "\x{02E5}", 4 => "\x{02E6}", 3 => "\x{02E7}", 2 => "\x{02
 my %tone_left  = (5 => "\x{A712}", 4 => "\x{A713}", 3 => "\x{A714}", 2 => "\x{A715}", 1 => "\x{A716}");
 
 sub tone_letters {
-  my ($levels, $map) = @_;
+  my ($cs, $levels, $map) = @_;
+  my $given = ToString($levels);
+  $given =~ s/\s+//g;
+  # tone.sty fails on anything but the levels 1-5; say so instead of dropping it
+  if ($given !~ /^[1-5]+$/) {
+    Warn('unexpected', $cs, $STATE->getStomach->getGullet,
+      ($given eq '' ? "Empty tone contour" : "Tone levels must be 1-5, got '$given'"),
+      "Only the levels 1-5 give tone letters"); }
   # A repeated level (55) is one level tone letter, as tipa draws it
-  (my $digits = ToString($levels)) =~ s/(\d)\1+/$1/g;
+  (my $digits = $given) =~ s/(\d)\1+/$1/g;
   my $string = join('', map { $$map{$_} // '' } split(//, $digits));
   return T_OTHER($string); }
 
-DefMacro('\tone{}',  sub { tone_letters($_[1], \%tone_right); });
-DefMacro('\stone{}', sub { tone_letters($_[1], \%tone_right); });
-DefMacro('\rtone{}', sub { tone_letters($_[1], \%tone_left); });
+DefMacro('\tone{}',  sub { tone_letters('\tone', $_[1], \%tone_right); });
+DefMacro('\stone{}', sub { tone_letters('\stone', $_[1], \%tone_right); });
+DefMacro('\rtone{}', sub { tone_letters('\rtone', $_[1], \%tone_left); });
 
 1;
