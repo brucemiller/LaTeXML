@@ -1,0 +1,480 @@
+# -*- mode: Perl -*-
+# /=====================================================================\ #
+# |  tipa                                                               | #
+# | Implementation for LaTeXML                                          | #
+# |=====================================================================| #
+# | IPA symbols, accents and shortcuts of the tipa package, as Unicode. | #
+# | Code points follow the xunicode package's TIPA support, checked     | #
+# | against tipauni; the T3 font encoding itself is in t3.fontmap.ltxml.| #
+# |---------------------------------------------------------------------| #
+# | Part of LaTeXML:                                                    | #
+# |  Public domain software, not subject to copyright.                  | #
+# |---------------------------------------------------------------------| #
+# | Thomas Bäckdahl                                                     | #
+# | Code by Claude Opus 5.5                                             | #
+# \=====================================================================/ #
+package LaTeXML::Package::Pool;
+use strict;
+use warnings;
+use LaTeXML::Package;
+use LaTeXML::Util::Unicode;
+
+#======================================================================
+# Options
+#   safe   : do not redefine \* \; \: \! \| \s (see "Shortcuts" below)
+#   tone   : load tone.sty;   extra : load extraipa.sty
+#   T1, noenc : font encoding choices, no effect here
+DeclareOption('safe',  sub { AssignValue('tipa@safe'  => 1, 'global'); return; });
+DeclareOption('tone',  sub { AssignValue('tipa@tone'  => 1, 'global'); return; });
+DeclareOption('extra', sub { AssignValue('tipa@extra' => 1, 'global'); return; });
+DeclareOption('T1',    undef);
+DeclareOption('noenc', undef);
+ProcessOptions();
+
+#======================================================================
+# The T3 encoding, \textipa and the IPA environment
+# In T3 (see t3.fontmap.ltxml) ASCII characters are IPA shortcuts,
+# e.g. \textipa{"fOnIks} gives the characters of ˈfɔnɪks.
+# \textipa marks its content as phonetic transcription with the
+# BCP 47 language tag und-fonipa (IPA, language unspecified).
+DefMacroI('\tipaencoding', undef, '\fontencoding{T3}\selectfont');
+# The encoding is switched before the argument is digested (bounded, so it
+# stays local). In formulas, the recorded TeX is the resulting characters
+# (\text{\textipa{S}} is recorded as \text{ʃ}), which MathJax can display.
+DefConstructor('\\textipa{}',
+  "<ltx:text xml:lang='und-fonipa' class='ltx_tipa' _noautoclose='1'>#1</ltx:text>",
+  mode => 'text', bounded => 1,
+  beforeDigest => sub { MergeFont(encoding => 'T3'); return; },
+  reversion => sub { my ($whatsit, $arg) = @_;
+    return T_OTHER(ToString($arg)); });
+# The IPA environment only switches the encoding (it may span paragraphs)
+DefMacroI('\IPA',    undef, '\tipaencoding');
+DefMacroI('\endIPA', undef, '');
+
+DefMacroI('\tipa',  undef, '\textsf{TIPA}\@');
+DefMacroI('\tipx',  undef, '\textsf{TIPX}\@');
+DefMacroI('\tsipa', undef, '\textsf{TSIPA}\@');
+Let('\super', '\textsuperscript');
+DefMacro('\nrsuper{}',  '\textsuperscript{#1}');
+DefMacro('\sups{}{}',   '#1\textsuperscript{#2}');
+DefMacro('\ipaclap{}{}', '#1#2');                    # overlaid glyphs: approximate
+DefMacro('\ipabar{}{}{}{}{}', sub { ($_[1]->unlist, T_OTHER("\x{0335}")); });    # barred glyph: approximate
+
+#======================================================================
+# Symbols (text symbols, like those of textcomp and wasysym)
+DefPrimitiveI('\textceltpal',            undef, UTF(0x02B9));    # ʹ Modifier Letter Prime
+DefPrimitiveI('\textprimstress',         undef, UTF(0x02C8));    # ˈ Modifier Letter Vertical Line
+# The hooks attach to the preceding letter (t\textrthook gives t̢), so they
+# are the bare combining marks.
+DefPrimitiveI('\texthooktop',            undef, UTF(0x0309));    # Combining Hook Above
+DefPrimitiveI('\textrthook',             undef, UTF(0x0322));    # Combining Retroflex Hook Below
+DefPrimitiveI('\textpalhook',            undef, UTF(0x0321));    # Combining Palatalized Hook Below
+DefPrimitiveI('\textbaru',               undef, UTF(0x0289));    # ʉ Latin Small Letter U Bar
+DefPrimitiveI('\textbari',               undef, UTF(0x0268));    # ɨ Latin Small Letter I With Stroke
+DefPrimitiveI('\textturnv',              undef, UTF(0x028C));    # ʌ Latin Small Letter Turned V
+DefPrimitiveI('\textrevepsilon',         undef, UTF(0x025C));    # ɜ Latin Small Letter Reversed Open E
+DefPrimitiveI('\textturnh',              undef, UTF(0x0265));    # ɥ Latin Small Letter Turned H
+DefPrimitiveI('\textturna',              undef, UTF(0x0250));    # ɐ Latin Small Letter Turned A
+DefPrimitiveI('\textturnscripta',        undef, UTF(0x0252));    # ɒ Latin Small Letter Turned Alpha
+DefPrimitiveI('\textramshorns',          undef, UTF(0x0264));    # ɤ Latin Small Letter Rams Horn
+DefPrimitiveI('\textbaro',               undef, UTF(0x0275));    # ɵ Latin Small Letter Barred O
+DefPrimitiveI('\textreve',               undef, UTF(0x0258));    # ɘ Latin Small Letter Reversed E
+DefPrimitiveI('\textlengthmark',         undef, UTF(0x02D0));    # ː Modifier Letter Triangular Colon
+DefPrimitiveI('\texthalflength',         undef, UTF(0x02D1));    # ˑ Modifier Letter Half Triangular Colon
+DefPrimitiveI('\textschwa',              undef, UTF(0x0259));    # ə Latin Small Letter Schwa
+DefPrimitiveI('\textscripta',            undef, UTF(0x0251));    # ɑ Latin Small Letter Alpha
+DefPrimitiveI('\textbeta',               undef, UTF(0x03B2));    # β Greek Small Letter Beta
+DefPrimitiveI('\textctc',                undef, UTF(0x0255));    # ɕ Latin Small Letter C With Curl
+DefPrimitiveI('\textepsilon',            undef, UTF(0x025B));    # ɛ Latin Small Letter Open E
+DefPrimitiveI('\textphi',                undef, UTF(0x0278));    # ɸ Latin Small Letter Phi
+DefPrimitiveI('\textgamma',              undef, UTF(0x0263));    # ɣ Latin Small Letter Gamma
+DefPrimitiveI('\texthth',                undef, UTF(0x0266));    # ɦ Latin Small Letter H With Hook
+DefPrimitiveI('\textsci',                undef, UTF(0x026A));    # ɪ Latin Letter Small Capital I
+DefPrimitiveI('\textctj',                undef, UTF(0x029D));    # ʝ Latin Small Letter J With Crossed-Tail
+DefPrimitiveI('\textinvscr',             undef, UTF(0x0281));    # ʁ Latin Letter Small Capital Inverted R
+DefPrimitiveI('\textturny',              undef, UTF(0x028E));    # ʎ Latin Small Letter Turned Y
+DefPrimitiveI('\textltailm',             undef, UTF(0x0271));    # ɱ Latin Small Letter M With Hook
+DefPrimitiveI('\textopeno',              undef, UTF(0x0254));    # ɔ Latin Small Letter Open O
+DefPrimitiveI('\textglotstop',           undef, UTF(0x0294));    # ʔ Latin Letter Glottal Stop
+DefPrimitiveI('\textrevglotstop',        undef, UTF(0x0295));    # ʕ Latin Letter Pharyngeal Voiced Fricative
+DefPrimitiveI('\textfishhookr',          undef, UTF(0x027E));    # ɾ Latin Small Letter R With Fishhook
+DefPrimitiveI('\textesh',                undef, UTF(0x0283));    # ʃ Latin Small Letter Esh
+DefPrimitiveI('\texttheta',              undef, UTF(0x03B8));    # θ Greek Small Letter Theta
+DefPrimitiveI('\textupsilon',            undef, UTF(0x028A));    # ʊ Latin Small Letter Upsilon
+DefPrimitiveI('\textscriptv',            undef, UTF(0x028B));    # ʋ Latin Small Letter V With Hook
+DefPrimitiveI('\textturnm',              undef, UTF(0x026F));    # ɯ Latin Small Letter Turned M
+DefPrimitiveI('\textchi',                undef, UTF(0x03C7));    # χ Greek Small Letter Chi
+DefPrimitiveI('\textscy',                undef, UTF(0x028F));    # ʏ Latin Letter Small Capital Y
+DefPrimitiveI('\textyogh',               undef, UTF(0x0292));    # ʒ Latin Small Letter Ezh
+DefPrimitiveI('\textrevapostrophe',      undef, UTF(0x02BD));    # ʽ Modifier Letter Reversed Comma
+DefPrimitiveI('\textcorner',             undef, UTF(0x031A));    # Combining Left Angle Above (as in tipauni)
+DefPrimitiveI('\textopencorner',         undef, UTF(0x02F9));    # ˹ Modifier Letter Begin High Tone
+DefPrimitiveI('\textscriptg',            undef, UTF(0x0261));    # ɡ Latin Small Letter Script G
+DefPrimitiveI('\textdoublepipe',         undef, UTF(0x01C1));    # ǁ Latin Letter Lateral Click
+DefPrimitiveI('\textpipe',               undef, UTF(0x01C0));    # ǀ Latin Letter Dental Click
+DefPrimitiveI('\textdoublebarpipe',      undef, UTF(0x01C2));    # ǂ Latin Letter Alveolar Click
+DefPrimitiveI('\textrhoticity',          undef, UTF(0x02DE));    # ˞ Modifier Letter Rhotic Hook
+DefPrimitiveI('\textsecstress',          undef, UTF(0x02CC));    # ˌ Modifier Letter Low Vertical Line
+DefPrimitiveI('\textvertline',           undef, UTF(0x007C));    # | Vertical Line
+DefPrimitiveI('\textdoublevertline',     undef, UTF(0x2016));    # ‖ Double Vertical Line
+DefPrimitiveI('\textdownstep',           undef, UTF(0xA71C));    # ꜜ Modifier Letter Raised Down Arrow
+DefPrimitiveI('\textupstep',             undef, UTF(0xA71B));    # ꜛ Modifier Letter Raised Up Arrow
+DefPrimitiveI('\textglobrise',           undef, UTF(0x2197));    # ↗ North East Arrow
+DefPrimitiveI('\textglobfall',           undef, UTF(0x2198));    # ↘ South East Arrow
+DefPrimitiveI('\textcrb',                undef, UTF(0x0180));    # ƀ Latin Small Letter B With Stroke
+DefPrimitiveI('\textcrd',                undef, UTF(0x0111));    # đ Latin Small Letter D With Stroke
+DefPrimitiveI('\textctd',                undef, UTF(0x0221));    # ȡ Latin Small Letter D With Curl
+DefPrimitiveI('\texthtrtaild',           undef, UTF(0x1D91));    # ᶑ Latin Small Letter D With Hook And Tail
+DefPrimitiveI('\textsce',                undef, UTF(0x1D07));    # ᴇ Latin Letter Small Capital E
+DefPrimitiveI('\textg',                  undef, UTF(0x0067));    # g Latin Small Letter G
+DefPrimitiveI('\textlhtlongi',           undef, UTF(0x027F));    # ɿ Latin Small Letter Reversed R With Fishhook
+DefPrimitiveI('\textvibyi',              undef, UTF(0x0285));    # ʅ Latin Small Letter Squat Reversed Esh
+DefPrimitiveI('\textscj',                undef, UTF(0x1D0A));    # ᴊ Latin Letter Small Capital J
+DefPrimitiveI('\textturnk',              undef, UTF(0x029E));    # ʞ Latin Small Letter Turned K
+DefPrimitiveI('\textbarl',               undef, UTF(0x019A));    # ƚ Latin Small Letter L With Bar
+DefPrimitiveI('\textlambda',             undef, UTF(0x03BB));    # λ Greek Small Letter Lamda
+DefPrimitiveI('\textcrlambda',           undef, UTF(0x019B));    # ƛ Latin Small Letter Lambda With Stroke
+DefPrimitiveI('\textOlyoghlig',          undef, UTF(0x026E));    # ɮ Latin Small Letter Lezh
+DefPrimitiveI('\textctn',                undef, UTF(0x0235));    # ȵ Latin Small Letter N With Curl
+DefPrimitiveI('\textturncelig',          undef, UTF(0xAB62));    # ꭢ Latin Small Letter Open Oe
+DefPrimitiveI('\textomega',              undef, UTF(0x03C9));    # ω Greek Small Letter Omega
+DefPrimitiveI('\textscomega',            undef, UTF(0xAB65));    # ꭥ Greek Letter Small Capital Omega
+DefPrimitiveI('\textctesh',              undef, UTF(0x0286));    # ʆ Latin Small Letter Esh With Curl
+DefPrimitiveI('\textlhookt',             undef, UTF(0x01AB));    # ƫ Latin Small Letter T With Palatal Hook
+DefPrimitiveI('\textctt',                undef, UTF(0x0236));    # ȶ Latin Small Letter T With Curl
+DefPrimitiveI('\texttslig',              undef, UTF(0x02A6));    # ʦ Latin Small Letter Ts Digraph
+DefPrimitiveI('\textlhtlongy',           undef, UTF(0x02AE));    # ʮ Latin Small Letter Turned H With Fishhook
+DefPrimitiveI('\textvibyy',              undef, UTF(0x02AF));    # ʯ Latin Small Letter Turned H With Fishhook And Tail
+DefPrimitiveI('\textctyogh',             undef, UTF(0x0293));    # ʓ Latin Small Letter Ezh With Curl
+DefPrimitiveI('\textrevyogh',            undef, UTF(0x01B9));    # ƹ Latin Small Letter Ezh Reversed
+DefPrimitiveI('\textsoftsign',           undef, UTF(0x044C));    # ь Cyrillic Small Letter Soft Sign
+DefPrimitiveI('\texthardsign',           undef, UTF(0x044A));    # ъ Cyrillic Small Letter Hard Sign
+DefPrimitiveI('\textraiseglotstop',      undef, UTF(0x02C0));    # ˀ Modifier Letter Glottal Stop
+DefPrimitiveI('\textlptr',               undef, UTF(0x02C2));    # ˂ Modifier Letter Left Arrowhead
+DefPrimitiveI('\textrptr',               undef, UTF(0x02C3));    # ˃ Modifier Letter Right Arrowhead
+DefPrimitiveI('\texttoneletterstem',     undef, UTF(0x2502));    # │ Box Drawings Light Vertical  (approximate)
+DefPrimitiveI('\textsca',                undef, UTF(0x1D00));    # ᴀ Latin Letter Small Capital A
+DefPrimitiveI('\texthtc',                undef, UTF(0x0188));    # ƈ Latin Small Letter C With Hook
+DefPrimitiveI('\textstretchc',           undef, UTF(0x0297));    # ʗ Latin Letter Stretched C
+DefPrimitiveI('\textdyoghlig',           undef, UTF(0x02A4));    # ʤ Latin Small Letter Dezh Digraph
+DefPrimitiveI('\textrhookschwa',         undef, UTF(0x025A));    # ɚ Latin Small Letter Schwa With Hook
+DefPrimitiveI('\textcloseepsilon',       undef, UTF(0x029A));    # ʚ Latin Small Letter Closed Open E
+DefPrimitiveI('\textcloserevepsilon',    undef, UTF(0x025E));    # ɞ Latin Small Letter Closed Reversed Open E
+DefPrimitiveI('\textrhookrevepsilon',    undef, UTF(0x025D));    # ɝ Latin Small Letter Reversed Open E With Hook
+DefPrimitiveI('\textbabygamma',          undef, UTF(0x0264));    # ɤ Latin Small Letter Rams Horn (Unicode 1.0: Baby Gamma)
+DefPrimitiveI('\texthtscg',              undef, UTF(0x029B));    # ʛ Latin Letter Small Capital G With Hook
+DefPrimitiveI('\texththeng',             undef, UTF(0x0267));    # ɧ Latin Small Letter Heng With Hook
+DefPrimitiveI('\textsch',                undef, UTF(0x029C));    # ʜ Latin Letter Small Capital H
+DefPrimitiveI('\textiota',               undef, UTF(0x0269));    # ɩ Latin Small Letter Iota
+DefPrimitiveI('\textObardotlessj',       undef, UTF(0x025F));    # ɟ Latin Small Letter Dotless J With Stroke
+DefPrimitiveI('\texthtk',                undef, UTF(0x0199));    # ƙ Latin Small Letter K With Hook
+DefPrimitiveI('\textscl',                undef, UTF(0x029F));    # ʟ Latin Letter Small Capital L
+DefPrimitiveI('\textlyoghlig',           undef, UTF(0x026E));    # ɮ Latin Small Letter Lezh
+DefPrimitiveI('\textcloseomega',         undef, UTF(0x0277));    # ɷ Latin Small Letter Closed Omega
+DefPrimitiveI('\texthtp',                undef, UTF(0x01A5));    # ƥ Latin Small Letter P With Hook
+DefPrimitiveI('\texthtq',                undef, UTF(0x02A0));    # ʠ Latin Small Letter Q With Hook
+DefPrimitiveI('\textlonglegr',           undef, UTF(0x027C));    # ɼ Latin Small Letter R With Long Leg
+DefPrimitiveI('\textturnlonglegr',       undef, UTF(0x027A));    # ɺ Latin Small Letter Turned R With Long Leg
+DefPrimitiveI('\texthtt',                undef, UTF(0x01AD));    # ƭ Latin Small Letter T With Hook
+DefPrimitiveI('\textscoelig',            undef, UTF(0x0276));    # ɶ Latin Letter Small Capital Oe
+DefPrimitiveI('\textturnt',              undef, UTF(0x0287));    # ʇ Latin Small Letter Turned T
+DefPrimitiveI('\textteshlig',            undef, UTF(0x02A7));    # ʧ Latin Small Letter Tesh Digraph
+DefPrimitiveI('\textscu',                undef, UTF(0x1D1C));    # ᴜ Latin Letter Small Capital U
+DefPrimitiveI('\textinvglotstop',        undef, UTF(0x0296));    # ʖ Latin Letter Inverted Glottal Stop
+DefPrimitiveI('\textbarglotstop',        undef, UTF(0x02A1));    # ʡ Latin Letter Glottal Stop With Stroke
+DefPrimitiveI('\textbarrevglotstop',     undef, UTF(0x02A2));    # ʢ Latin Letter Reversed Glottal Stop With Stroke
+DefPrimitiveI('\textcommatailz',         undef, UTF(0x0225));    # ȥ Latin Small Letter Z With Hook
+DefPrimitiveI('\textwynn',               undef, UTF(0x01BF));    # ƿ Latin Letter Wynn
+DefPrimitiveI('\textscb',                undef, UTF(0x0299));    # ʙ Latin Letter Small Capital B
+DefPrimitiveI('\texthtb',                undef, UTF(0x0253));    # ɓ Latin Small Letter B With Hook
+DefPrimitiveI('\texthtd',                undef, UTF(0x0257));    # ɗ Latin Small Letter D With Hook
+DefPrimitiveI('\textrtaild',             undef, UTF(0x0256));    # ɖ Latin Small Letter D With Tail
+DefPrimitiveI('\texthtg',                undef, UTF(0x0260));    # ɠ Latin Small Letter G With Hook
+DefPrimitiveI('\textscg',                undef, UTF(0x0262));    # ɢ Latin Letter Small Capital G
+DefPrimitiveI('\textcrh',                undef, UTF(0x0127));    # ħ Latin Small Letter H With Stroke
+DefPrimitiveI('\textbardotlessj',        undef, UTF(0x025F));    # ɟ Latin Small Letter Dotless J With Stroke
+DefPrimitiveI('\texthtbardotlessj',      undef, UTF(0x0284));    # ʄ Latin Small Letter Dotless J With Stroke And Hook
+DefPrimitiveI('\textltilde',             undef, UTF(0x026B));    # ɫ Latin Small Letter L With Middle Tilde
+DefPrimitiveI('\textbeltl',              undef, UTF(0x026C));    # ɬ Latin Small Letter L With Belt
+DefPrimitiveI('\textrtaill',             undef, UTF(0x026D));    # ɭ Latin Small Letter L With Retroflex Hook
+DefPrimitiveI('\textturnmrleg',          undef, UTF(0x0270));    # ɰ Latin Small Letter Turned M With Long Leg
+DefPrimitiveI('\textrtailn',             undef, UTF(0x0273));    # ɳ Latin Small Letter N With Retroflex Hook
+DefPrimitiveI('\textscn',                undef, UTF(0x0274));    # ɴ Latin Letter Small Capital N
+DefPrimitiveI('\textltailn',             undef, UTF(0x0272));    # ɲ Latin Small Letter N With Left Hook
+DefPrimitiveI('\textbullseye',           undef, UTF(0x0298));    # ʘ Latin Letter Bilabial Click
+DefPrimitiveI('\textrtailr',             undef, UTF(0x027D));    # ɽ Latin Small Letter R With Tail
+DefPrimitiveI('\textturnr',              undef, UTF(0x0279));    # ɹ Latin Small Letter Turned R
+DefPrimitiveI('\textturnrrtail',         undef, UTF(0x027B));    # ɻ Latin Small Letter Turned R With Hook
+DefPrimitiveI('\textscr',                undef, UTF(0x0280));    # ʀ Latin Letter Small Capital R
+DefPrimitiveI('\textrtails',             undef, UTF(0x0282));    # ʂ Latin Small Letter S With Hook
+DefPrimitiveI('\textrtailt',             undef, UTF(0x0288));    # ʈ Latin Small Letter T With Retroflex Hook
+DefPrimitiveI('\textturnw',              undef, UTF(0x028D));    # ʍ Latin Small Letter Turned W
+DefPrimitiveI('\textrtailz',             undef, UTF(0x0290));    # ʐ Latin Small Letter Z With Retroflex Hook
+DefPrimitiveI('\textctz',                undef, UTF(0x0291));    # ʑ Latin Small Letter Z With Curl
+DefPrimitiveI('\textthorn',              undef, UTF(0x00FE));    # þ Latin Small Letter Thorn
+DefPrimitiveI('\texthvlig',              undef, UTF(0x0195));    # ƕ Latin Small Letter Hv
+
+# Symbols that tipa composes from other glyphs
+DefPrimitiveI('\textbarb',               undef, UTF(0x0180));    # ƀ Latin Small Letter B With Stroke
+DefPrimitiveI('\textbarc',               undef, UTF(0xA793));    # ꞓ Latin Small Letter C With Bar
+DefPrimitiveI('\textbard',               undef, UTF(0x0111));    # đ Latin Small Letter D With Stroke
+DefPrimitiveI('\textbarg',               undef, UTF(0x01E5));    # ǥ Latin Small Letter G With Stroke
+DefPrimitiveI('\textcrg',                undef, UTF(0x01E5));    # ǥ Latin Small Letter G With Stroke
+DefPrimitiveI('\textcrtwo',              undef, UTF(0x01BB));    # ƻ Latin Letter Two With Stroke
+DefPrimitiveI('\textcrinvglotstop',      undef, UTF(0x01BE));    # ƾ Latin Letter Inverted Glottal Stop With Stroke
+DefPrimitiveI('\textdzlig',              undef, UTF(0x02A3));    # ʣ Latin Small Letter Dz Digraph
+DefPrimitiveI('\textdctzlig',            undef, UTF(0x02A5));    # ʥ Latin Small Letter Dz Digraph With Curl
+DefPrimitiveI('\texttctclig',            undef, UTF(0x02A8));    # ʨ Latin Small Letter Tc Digraph With Curl
+DefPrimitiveI('\textctdctzlig',          undef, UTF(0x02A5));    # ʥ Latin Small Letter Dz Digraph With Curl  (approximate)
+DefPrimitiveI('\textcttctclig',          undef, UTF(0x02A8));    # ʨ Latin Small Letter Tc Digraph With Curl  (approximate)
+DefPrimitiveI('\textdblig',              undef, UTF(0x0238));    # ȸ Latin Small Letter Db Digraph
+DefPrimitiveI('\textqplig',              undef, UTF(0x0239));    # ȹ Latin Small Letter Qp Digraph
+DefPrimitiveI('\textdoublebarslash',     undef, UTF(0x2260));    # ≠ Not Equal To
+DefPrimitiveI('\textraisevibyi',         undef, UTF(0x0285));    # ʅ Latin Small Letter Squat Reversed Esh  (approximate)
+DefPrimitiveI('\textdoublebaresh',       undef, "\x{0283}\x{0336}");    # esh with overlay stroke  (approximate)
+
+#======================================================================
+# Accents (combining characters after the first character of the argument)
+DefAccent('\textacutemacron',        "\x{0304}\x{0301}", "\x{02CA}");    # Combining Macron + Combining Acute Accent
+DefAccent('\textacutewedge',         "\x{030C}\x{0301}", "\x{02CA}");    # Combining Caron + Combining Acute Accent
+DefAccent('\textadvancing',          "\x{0318}", "\x{0318}", below => 1);    # Combining Left Tack Below
+DefAccent('\textbottomtiebar',       "\x{035C}", "\x{035C}", below => 1);    # Combining Double Breve Below
+DefAccent('\textbrevemacron',        "\x{0304}\x{0306}", "\x{02D8}");    # Combining Macron + Combining Breve
+DefAccent('\textcircumacute',        "\x{1DC9}", "\x{1DC9}");    # Combining Acute-Grave-Acute (T3 slot 155, like \textfallrise)
+DefAccent('\textcircumdot',          "\x{0307}\x{0302}", "\x{02C6}");    # Combining Dot Above + Combining Circumflex Accent
+DefAccent('\textdotacute',           "\x{0301}\x{0307}", "\x{02CA}");    # Combining Acute Accent + Combining Dot Above  (approximate; U+1DC1 is a Greek editorial sign drawn with two dots)
+DefAccent('\textdotbreve',           "\x{0310}", "\x{0310}");    # Combining Candrabindu
+DefAccent('\textdoublegrave',        "\x{030F}", "\x{02F5}");    # Combining Double Grave Accent
+DefAccent('\textdoublevbaraccent',   "\x{030E}", "\x{030E}");    # Combining Double Vertical Line Above
+DefAccent('\textfallrise',           "\x{1DC9}", "\x{1DC9}");    # Combining Acute-Grave-Acute
+DefAccent('\textgravecircum',        "\x{1DC8}", "\x{1DC8}");    # Combining Grave-Acute-Grave (T3 slot 154, like \textrisefall)
+DefAccent('\textgravedot',           "\x{0307}\x{0300}", "\x{02CB}");    # Combining Dot Above + Combining Grave Accent  (approximate; U+1DC0 is a Greek editorial sign drawn with two dots)
+DefAccent('\textgravemacron',        "\x{0304}\x{0300}", "\x{02CB}");    # Combining Macron + Combining Grave Accent
+DefAccent('\textgravemid',           "\x{1DC5}", "\x{1DC5}");    # Combining Grave-Macron
+DefAccent('\texthighrise',           "\x{1DC4}", "\x{1DC4}");    # Combining Macron-Acute
+DefAccent('\textinvsubbridge',       "\x{033A}", "\x{033A}", below => 1);    # Combining Inverted Bridge Below
+DefAccent('\textlowering',           "\x{031E}", "\x{02D5}", below => 1);    # Combining Down Tack Below
+DefAccent('\textlowrise',            "\x{1DC5}", "\x{1DC5}");    # Combining Grave-Macron
+DefAccent('\textmidacute',           "\x{1DC4}", "\x{1DC4}");    # Combining Macron-Acute
+DefAccent('\textovercross',          "\x{033D}", "\x{033D}");    # Combining X Above
+DefAccent('\textoverw',              "\x{1DD3}", "\x{02B7}");    # Combining Latin Small Letter Flattened Open A Above  (approximate)
+DefAccent('\textpolhook',            "\x{0328}", "\x{02DB}", below => 1);    # Combining Ogonek
+DefAccent('\textraising',            "\x{031D}", "\x{02D4}", below => 1);    # Combining Up Tack Below
+DefAccent('\textretracting',         "\x{0319}", "\x{0319}", below => 1);    # Combining Right Tack Below
+DefAccent('\textringmacron',         "\x{0304}\x{030A}", "\x{02DA}");    # Combining Macron + Combining Ring Above
+DefAccent('\textrisefall',           "\x{1DC8}", "\x{1DC8}");    # Combining Grave-Acute-Grave
+DefAccent('\textroundcap',           "\x{0311}", "\x{0311}");    # Combining Inverted Breve
+DefAccent('\textseagull',            "\x{033C}", "\x{033C}", below => 1);    # Combining Seagull Below
+DefAccent('\textsubacute',           "\x{0317}", "\x{02CF}", below => 1);    # Combining Acute Accent Below
+DefAccent('\textsubarch',            "\x{032F}", "\x{032F}", below => 1);    # Combining Inverted Breve Below
+DefAccent('\textsubbar',             "\x{0320}", "\x{02D7}", below => 1);    # Combining Minus Sign Below (as in tipauni)
+DefAccent('\textsubbridge',          "\x{032A}", "\x{032A}", below => 1);    # Combining Bridge Below
+DefAccent('\textsubcircum',          "\x{032D}", "\x{032D}", below => 1);    # Combining Circumflex Accent Below
+DefAccent('\textsubdot',             "\x{0323}", "\x{0323}", below => 1);    # Combining Dot Below
+DefAccent('\textsubgrave',           "\x{0316}", "\x{02CE}", below => 1);    # Combining Grave Accent Below
+DefAccent('\textsublhalfring',       "\x{031C}", "\x{02D3}", below => 1);    # Combining Left Half Ring Below
+DefAccent('\textsubplus',            "\x{031F}", "\x{02D6}", below => 1);    # Combining Plus Sign Below
+DefAccent('\textsubrhalfring',       "\x{0339}", "\x{02D2}", below => 1);    # Combining Right Half Ring Below
+DefAccent('\textsubring',            "\x{0325}", "\x{02F3}", below => 1);    # Combining Ring Below
+DefAccent('\textsubsquare',          "\x{033B}", "\x{033B}", below => 1);    # Combining Square Below
+DefAccent('\textsubtilde',           "\x{0330}", "\x{02F7}", below => 1);    # Combining Tilde Below
+DefAccent('\textsubumlaut',          "\x{0324}", "\x{0324}", below => 1);    # Combining Diaeresis Below
+DefAccent('\textsubw',               "\x{032B}", "\x{032B}", below => 1);    # Combining Inverted Double Arch Below
+DefAccent('\textsubwedge',           "\x{032C}", "\x{032C}", below => 1);    # Combining Caron Below
+DefAccent('\textsuperimposetilde',   "\x{0334}", "\x{007E}");    # Combining Tilde Overlay
+DefAccent('\textsyllabic',           "\x{0329}", "\x{02CC}", below => 1);    # Combining Vertical Line Below
+DefAccent('\texttildedot',           "\x{0307}\x{0303}", "\x{02DC}");    # Combining Dot Above + Combining Tilde
+DefAccent('\texttoptiebar',          "\x{0361}", "\x{0361}");    # Combining Double Inverted Breve
+DefAccent('\textvbaraccent',         "\x{030D}", "\x{02C8}");    # Combining Vertical Line Above
+
+#======================================================================
+# The low-level accent commands of t3enc.def
+#   \tipaupperaccent[dimen]{slot}{base}, \tipaloweraccent[dimen]{slot}{base}
+#     put the T3 glyph in that slot above/below the base;
+#   \upperaccent, \loweraccent do the same with a slot of the current font;
+#   \tipaUpperaccent, \tipaLoweraccent, \Upperaccent, \Loweraccent take
+#     the accent material itself instead of a slot number.
+# The dimen (fine positioning) has no counterpart in Unicode and is ignored.
+# The combining character for each T3 slot, set above or below the base.
+# Slots 0-12 are the standard accents of T1, the rest are tipa's own.
+my %tipa_upper_slot = (
+  0   => "\x{0300}", 1   => "\x{0301}", 2   => "\x{0302}", 3   => "\x{0303}",
+  4   => "\x{0308}", 5   => "\x{030B}", 6   => "\x{030A}", 7   => "\x{030C}",
+  8   => "\x{0306}", 9   => "\x{0304}", 10  => "\x{0307}", 11  => "\x{0327}",
+  12  => "\x{0328}", 13  => "\x{030F}", 16  => "\x{0311}", 22  => "\x{1DD3}",
+  24  => "\x{033D}", 62  => "\x{0361}", 152 => "\x{1DC4}", 153 => "\x{1DC5}",
+  154 => "\x{1DC8}", 155 => "\x{1DC9}", 156 => "\x{030D}", 157 => "\x{030E}",
+  158 => "\x{0307}\x{0300}", 159 => "\x{0301}\x{0307}");
+my %tipa_lower_slot = (
+  0  => "\x{0316}", 1  => "\x{0317}", 2  => "\x{032D}", 3  => "\x{0330}",
+  4  => "\x{0324}", 6  => "\x{0325}", 7  => "\x{032C}", 8  => "\x{032E}",
+  9  => "\x{0331}", 10 => "\x{0323}", 11 => "\x{0327}", 12 => "\x{0328}",
+  14 => "\x{0316}", 15 => "\x{0317}", 16 => "\x{032F}", 17 => "\x{032A}",
+  18 => "\x{033A}", 19 => "\x{033B}", 20 => "\x{0339}", 21 => "\x{031C}",
+  22 => "\x{032B}", 23 => "\x{033C}", 24 => "\x{0353}", 27 => "\x{031F}",
+  28 => "\x{031D}", 29 => "\x{031E}", 30 => "\x{0318}", 31 => "\x{0319}",
+  34 => "\x{0329}", 60 => "\x{035C}", 62 => "\x{035C}");
+# An accent of another font (\upperaccent) is found through its glyph;
+# set below the base, an accent above becomes its counterpart below.
+my %tipa_below = (
+  "\x{0300}" => "\x{0316}", "\x{0301}" => "\x{0317}", "\x{0302}" => "\x{032D}",
+  "\x{0303}" => "\x{0330}", "\x{0308}" => "\x{0324}", "\x{030A}" => "\x{0325}",
+  "\x{030C}" => "\x{032C}", "\x{0306}" => "\x{032E}", "\x{0304}" => "\x{0331}",
+  "\x{0307}" => "\x{0323}", "\x{0311}" => "\x{032F}", "\x{0361}" => "\x{035C}");
+
+# A slot as TeX numbers it: 65, '101, "41 or `A
+sub tipa_slot_number {
+  my ($tokens) = @_;
+  my $string = ToString($tokens);
+  $string =~ s/^\s+|\s+$//g;
+  return $string                  if $string =~ /^\d+$/;
+  return oct($1)                  if $string =~ /^'([0-7]+)$/;
+  return hex($1)                  if $string =~ /^"([0-9A-Fa-f]+)$/;
+  return ord($1)                  if $string =~ /^`\\?(.)$/;
+  return; }
+
+# The combining character for a slot ($below: set below the base), or undef
+sub tipa_slot_combining {
+  my ($encoding, $slot, $below) = @_;
+  return unless defined $slot;
+  if ($encoding eq 'T3') {
+    return ($below ? $tipa_lower_slot{$slot} : $tipa_upper_slot{$slot}); }
+  my ($glyph) = FontDecode($slot, ($encoding eq 'current' ? undef : $encoding));
+  my $entry = unicode_accent($glyph);
+  my $combining = $entry && $$entry{combiner};
+  return ($below && $combining ? ($tipa_below{$combining} || $combining) : $combining); }
+
+sub tipa_accent {
+  my ($gullet, $cs, $encoding, $below, $byslot) = @_;
+  my $pos    = $gullet->readOptional;
+  my $accent = $gullet->readArg;
+  my $base   = $gullet->readArg;
+  my @reversion = (T_CS($cs), ($pos ? (T_OTHER('['), $pos->unlist, T_OTHER(']')) : ()),
+    T_BEGIN, $accent->unlist, T_END, T_BEGIN, $base->unlist, T_END);
+  my ($combining, $slot);
+  if ($byslot) {
+    $slot      = tipa_slot_number($accent);
+    $combining = tipa_slot_combining($encoding, $slot, $below); }
+  else {    # The accent material itself; a single character is looked up by its slot
+    my @t = $accent->unlist;
+    if ((scalar(@t) == 1) && ($t[0]->getCatcode != CC_CS)) {
+      $combining = tipa_slot_combining($encoding, ord($t[0]->getString), $below); } }
+  if ($combining) {
+    return (T_CS('\lx@tipa@accent'), T_BEGIN, T_OTHER($combining), T_END,
+      T_BEGIN, $base->unlist, T_END, T_BEGIN, @reversion, T_END); }
+  # No Unicode counterpart: keep the accent glyph itself, after the base
+  Warn('unexpected', $cs, $gullet,
+    "No combining character for this accent; it is placed after the base");
+  my @glyph = ($byslot ? (T_CS('\char'), $accent->unlist, T_SPACE) : $accent->unlist);
+  @glyph = (T_BEGIN, T_CS('\tipaencoding'), @glyph, T_END) if $encoding eq 'T3';
+  return ($base->unlist, @glyph); }
+
+# {combining}{base}{reversion}
+DefPrimitive('\lx@tipa@accent{}{}{}', sub {
+    my ($stomach, $combining, $base, $reversion) = @_;
+    my $mark = ToString($combining);
+    return applyAccent($stomach, $base, $mark, "\x{00A0}$mark", $reversion); });
+
+DefMacroI('\tipaupperaccent', undef, sub { tipa_accent($_[0], '\tipaupperaccent', 'T3', 0, 1); });
+DefMacroI('\tipaloweraccent', undef, sub { tipa_accent($_[0], '\tipaloweraccent', 'T3', 1, 1); });
+DefMacroI('\tipaUpperaccent', undef, sub { tipa_accent($_[0], '\tipaUpperaccent', 'T3', 0, 0); });
+DefMacroI('\tipaLoweraccent', undef, sub { tipa_accent($_[0], '\tipaLoweraccent', 'T3', 1, 0); });
+# t3enc.def defines these only when exaccent.sty has not
+if (!IsDefined('\upperaccent')) {
+  DefMacroI('\upperaccent', undef, sub { tipa_accent($_[0], '\upperaccent', 'current', 0, 1); });
+  DefMacroI('\loweraccent', undef, sub { tipa_accent($_[0], '\loweraccent', 'current', 1, 1); });
+  DefMacroI('\Upperaccent', undef, sub { tipa_accent($_[0], '\Upperaccent', 'current', 0, 0); });
+  DefMacroI('\Loweraccent', undef, sub { tipa_accent($_[0], '\Loweraccent', 'current', 1, 0); }); }
+
+#======================================================================
+# The accents in T3 (within \textipa or the IPA environment)
+# A star sets the accent below: \~*{a} gives a̰, \r*{n} gives n̥.
+# Some accents combine with a following . = or ': \~.{a}, \r={a}, \v'{a}.
+my %tipa_star_accent = (
+  '`' => '\textsubgrave',  "'" => '\textsubacute', '^' => '\textsubcircum',
+  '~' => '\textsubtilde',  '"' => '\textsubumlaut', 'H' => '\textdoublegrave',
+  'r' => '\textsubring',   'v' => '\textsubwedge', 'u' => '\textsubarch',
+  '=' => '\textsubbar',    '.' => '\textsubdot',   't' => '\textbottomtiebar');
+my %tipa_combo_accent = (
+  '`' => ['.' => '\textgravedot'],  "'" => ['=' => '\textacutemacron'],
+  '^' => ['.' => '\textcircumdot'], '~' => ['.' => '\texttildedot'],
+  'r' => ['=' => '\textringmacron'], 'v' => ["'" => '\textacutewedge'],
+  'u' => ['=' => '\textbrevemacron'], '.' => ["'" => '\textdotacute']);
+sub tipa_in_t3 {
+  my $font = LookupValue('font');
+  return !LookupValue('IN_MATH') && $font && (($font->getEncoding || '') eq 'T3'); }
+sub tipa_text_accent {
+  my ($gullet, $key) = @_;
+  my $saved = '\lx@tipa@orig@accent@' . $key;
+  return T_CS($saved) unless tipa_in_t3();
+  my $next = $gullet->readToken;
+  if ($next && ($next->getCatcode != CC_CS)) {
+    my $char = $next->getString;
+    return T_CS($tipa_star_accent{$key}) if $char eq '*';
+    if (my $combo = $tipa_combo_accent{$key}) {
+      return T_CS($$combo[1]) if $char eq $$combo[0]; } }
+  $gullet->unread($next) if $next;
+  return T_CS(($key eq 't') ? '\texttoptiebar' : $saved); }
+foreach my $key (keys %tipa_star_accent) {
+  Let('\lx@tipa@orig@accent@' . $key, '\\' . $key);
+  DefMacroI('\\' . $key, undef, sub { tipa_text_accent($_[0], $key); }); }
+
+#======================================================================
+# Shortcuts
+# Without the safe option, tipa redefines \* \; \: \! \| and \s so that
+# e.g. \:t gives ʈ and \|[d gives d̪. Real tipa does this globally, which
+# breaks the math spacing commands; here the tipa meaning applies in
+# text only, and math mode keeps the usual \; \: \! \* and \|.
+my %tipa_shortcut = (
+  '*' => { 'k' => '\textturnk', 'f' => '\textObardotlessj', 't' => '\textturnt', 'r' => '\textturnr', 'w' => '\textturnw', 'j' => '\textbardotlessj', 'n' => '\textltailn', 'h' => '\textcrh', 'l' => '\textbeltl', 'z' => '\textlyoghlig' },
+  ';' => { 'E' => '\textsce', 'J' => '\textscj', 'A' => '\textsca', 'H' => '\textsch', 'L' => '\textscl', 'U' => '\textscu', 'B' => '\textscb', 'G' => '\textscg', 'N' => '\textscn', 'R' => '\textscr' },
+  ':' => { 'd' => '\textrtaild', 'l' => '\textrtaill', 'n' => '\textrtailn', 'r' => '\textrtailr', 'R' => '\textturnrrtail', 's' => '\textrtails', 't' => '\textrtailt', 'z' => '\textrtailz' },
+  '!' => { 'G' => '\texthtscg', 'b' => '\texthtb', 'd' => '\texthtd', 'g' => '\texthtg', 'j' => '\texthtbardotlessj', 'o' => '\textbullseye' });
+my %tipa_omniaccent = (
+  '[' => '\textsubbridge', ']' => '\textinvsubbridge', '(' => '\textsublhalfring',
+  ')' => '\textsubrhalfring', '+' => '\textsubplus', "'" => '\textraising',
+  '`' => '\textlowering', '<' => '\textadvancing', '>' => '\textretracting',
+  'x' => '\textovercross', 'w' => '\textsubw', 'c' => '\textroundcap', 'm' => '\textseagull');
+my %tipa_saved = ('*' => '\lx@tipa@orig@star', ';' => '\lx@tipa@orig@semicolon',
+  ':' => '\lx@tipa@orig@colon', '!' => '\lx@tipa@orig@bang', '|' => '\lx@tipa@orig@pipe');
+
+sub tipa_shortcut {
+  my ($gullet, $key) = @_;
+  return T_CS($tipa_saved{$key}) if LookupValue('IN_MATH');
+  my @arg = $gullet->readArg->unlist;
+  if ((scalar(@arg) == 1) && (my $symbol = $tipa_shortcut{$key}{ ToString($arg[0]) })) {
+    return T_CS($symbol); }    # the symbol command for the same glyph
+  if ($key eq '*') {    # \*x: x in the normal (non-IPA) font encoding
+    return (T_BEGIN, T_CS('\fontencoding'), T_BEGIN, T_CS('\encodingdefault'), T_END,
+      T_CS('\selectfont'), @arg, T_END); }
+  return @arg; }
+
+sub tipa_omniaccent {
+  my ($gullet) = @_;
+  return T_CS($tipa_saved{'|'}) if LookupValue('IN_MATH');
+  my $which  = $gullet->readArg;
+  my $arg    = $gullet->readArg;
+  my $accent = $tipa_omniaccent{ ToString($which) };
+  return ($accent ? (T_CS($accent), T_BEGIN, $arg->unlist, T_END) : ($which->unlist, $arg->unlist)); }
+
+if (!LookupValue('tipa@safe')) {
+  foreach my $key (keys %tipa_saved) {
+    Let($tipa_saved{$key}, '\\' . $key); }
+  DefMacroI('\*', undef, sub { tipa_shortcut($_[0], '*'); });
+  DefMacroI('\;', undef, sub { tipa_shortcut($_[0], ';'); });
+  DefMacroI('\:', undef, sub { tipa_shortcut($_[0], ':'); });
+  DefMacroI('\!', undef, sub { tipa_shortcut($_[0], '!'); });
+  DefMacroI('\|', undef, sub { tipa_omniaccent($_[0]); });
+  DefMacro('\s{}', '\textsyllabic{#1}');
+  DefMacroI('\tipasafemode', undef, sub {
+      foreach my $key (keys %tipa_saved) {
+        Let('\\' . $key, $tipa_saved{$key}); }
+      return; }); }
+else {
+  DefMacroI('\tipasafemode', undef, ''); }
+
+#======================================================================
+RequirePackage('tone')     if LookupValue('tipa@tone');
+RequirePackage('extraipa') if LookupValue('tipa@extra');
+
+1;

@@ -1,0 +1,50 @@
+# -*- mode: Perl -*-
+# /=====================================================================\ #
+# |  extraipa (part of tipa)                                            | #
+# | Implementation for LaTeXML                                          | #
+# |=====================================================================| #
+# | The extIPA diacritics of extraipa.sty, as combining characters      | #
+# | (code points as in the xunicode package).                           | #
+# |---------------------------------------------------------------------| #
+# | Part of LaTeXML:                                                    | #
+# |  Public domain software, not subject to copyright.                  | #
+# |---------------------------------------------------------------------| #
+# | Thomas Bäckdahl     												| #
+# | Code by Claude Opus 5.5												| #
+# \=====================================================================/ #
+package LaTeXML::Package::Pool;
+use strict;
+use warnings;
+use LaTeXML::Package;
+
+RequirePackage('tipa');
+
+DefAccent('\spreadlips',   "\x{034D}", "\x{034D}", below => 1);    # Combining Left Right Arrow Below
+DefAccent('\overbridge',   "\x{0346}", "\x{0346}");                # Combining Bridge Above
+DefAccent('\bibridge',     "\x{032A}\x{0346}", "\x{0346}");        # Bridge Below + Bridge Above
+DefAccent('\subdoublebar', "\x{0333}", "\x{0333}", below => 1);    # Combining Double Low Line
+DefAccent('\subdoublevert', "\x{0348}", "\x{0348}", below => 1);   # Combining Double Vertical Line Below
+DefAccent('\subcorner',    "\x{0349}", "\x{0349}", below => 1);    # Combining Left Angle Below
+DefAccent('\whistle',      "\x{034E}", "\x{02F0}", below => 1);    # Combining Upwards Arrow Below
+DefAccent('\sliding',      "\x{0362}", "\x{0362}", below => 1);    # Combining Double Rightwards Arrow Below
+DefAccent('\crtilde',      "\x{034A}", "\x{034A}");                # Combining Not Tilde Above
+DefAccent('\dottedtilde',  "\x{034B}", "\x{034B}");                # Combining Homothetic Above (IPA nasal escape, as in xunicode)
+DefAccent('\doubletilde',  "\x{034C}", "\x{034C}");                # Combining Almost Equal To Above
+DefAccent('\sublptr',      "\x{0354}", "\x{02F1}", below => 1);    # Combining Left Arrowhead Below
+DefAccent('\subrptr',      "\x{0355}", "\x{02F2}", below => 1);    # Combining Right Arrowhead Below
+# Partial (de)voicing: the ring or wedge below, with parentheses. tipa draws
+# the parentheses below the letter; Unicode's combining parentheses below
+# (U+1ABD, U+1AC1, U+1AC2) are missing from most fonts, so the spacing
+# subscript parentheses U+208D/U+208E are used around the letter: ₍z̥₎.
+sub md_partvoice {
+  my ($arg, $mark, $open, $close) = @_;
+  return (($open ? T_OTHER("\x{208D}") : ()), $arg->unlist, T_OTHER($mark),
+    ($close ? T_OTHER("\x{208E}") : ())); }
+DefMacro('\partvoiceless{}',    sub { md_partvoice($_[1], "\x{0325}", 1, 1); });
+DefMacro('\inipartvoiceless{}', sub { md_partvoice($_[1], "\x{0325}", 1, 0); });
+DefMacro('\finpartvoiceless{}', sub { md_partvoice($_[1], "\x{0325}", 0, 1); });
+DefMacro('\partvoice{}',        sub { md_partvoice($_[1], "\x{032C}", 1, 1); });
+DefMacro('\inipartvoice{}',     sub { md_partvoice($_[1], "\x{032C}", 1, 0); });
+DefMacro('\finpartvoice{}',     sub { md_partvoice($_[1], "\x{032C}", 0, 1); });
+
+1;

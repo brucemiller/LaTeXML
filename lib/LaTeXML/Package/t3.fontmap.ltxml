@@ -1,0 +1,68 @@
+# -*- mode: Perl -*-
+# /=====================================================================\ #
+# |  t3.fontmap                                                         | #
+# | T3 (TIPA) font encoding map for LaTeXML                             | #
+# |=====================================================================| #
+# | Maps each slot of the T3 encoding used by the tipa package to       | #
+# | Unicode. Slot assignments are those of tipa's t3enc.def; most code  | #
+# | points follow the xunicode package's TIPA support, checked against  | #
+# | tipauni. ASCII letters and digits decode to IPA symbols the way     | #
+# | tipa's \textipa shortcuts do (e.g. S -> U+0283, @ -> U+0259).       | #
+# | Slots 60 and 62 (< and >) are tipa's bottom and top tie bars, so    | #
+# | t<s and t>s give t͜s and t͡s via the combining double breves.        | #
+# |---------------------------------------------------------------------| #
+# | Thomas Bäckdahl                                                     | #
+# | Code by Claude Opus 5.5                                             | #
+# \=====================================================================/ #
+package LaTeXML::Package::Pool;
+use strict;
+use warnings;
+use LaTeXML::Package;
+
+my $T3MAP = [
+  undef     , undef     , "\x{032D}", "\x{02F7}", "\x{0324}", undef     , "\x{02F3}", "\x{032C}",
+  undef     , "\x{02CD}", "\x{0323}", undef     , "\x{02DB}", "\x{02F5}", "\x{02CE}", "\x{02CF}",
+  "\x{0311}", "\x{032A}", "\x{033A}", "\x{033B}", "\x{02D2}", "\x{02D3}", "\x{032B}", "\x{033C}",
+  "\x{033D}", "\x{0131}", "\x{0237}", "\x{02D6}", "\x{02D4}", "\x{02D5}", "\x{0318}", "\x{0319}",
+  "\x{02B9}", "\x{01C3}", "\x{02C8}", "\x{0309}", "\x{0322}", "\x{0321}", "\x{025E}", "\x{02BC}",
+  "("       , ")"       , "*"       , "+"       , ","       , "-"       , "."       , "/"       ,
+  "\x{0289}", "\x{0268}", "\x{028C}", "\x{025C}", "\x{0265}", "\x{0250}", "\x{0252}", "\x{0264}",
+  "\x{0275}", "\x{0258}", "\x{02D0}", "\x{02D1}", "\x{035C}", "="       , "\x{0361}", "?"       ,
+
+  "\x{0259}", "\x{0251}", "\x{03B2}", "\x{0255}", UTF(0xF0) , "\x{025B}", "\x{0278}", "\x{0263}",
+  "\x{0266}", "\x{026A}", "\x{029D}", "\x{0281}", "\x{028E}", "\x{0271}", "\x{014B}", "\x{0254}",
+  "\x{0294}", "\x{0295}", "\x{027E}", "\x{0283}", "\x{03B8}", "\x{028A}", "\x{028B}", "\x{026F}",
+  "\x{03C7}", "\x{028F}", "\x{0292}", "["       , "\x{02BD}", "]"       , "\x{031A}", "\x{02F9}",
+  "`"       , "a"       , "b"       , "c"       , "d"       , "e"       , "f"       , "\x{0261}",
+  "h"       , "i"       , "j"       , "k"       , "l"       , "m"       , "n"       , "o"       ,
+  "p"       , "q"       , "r"       , "s"       , "t"       , "u"       , "v"       , "w"       ,
+  "x"       , "y"       , "z"       , "\x{01C1}", "\x{01C0}", "\x{01C2}", "\x{02DE}", "\x{02CC}",
+
+  undef     , undef     , undef     , undef     , undef     , undef     , undef     , undef     ,
+  undef     , undef     , undef     , undef     , undef     , undef     , undef     , undef     ,
+  undef     , undef     , "|"       , "\x{2016}", "\x{A71C}", "\x{A71B}", "\x{2197}", "\x{2198}",
+  undef     , undef     , undef     , undef     , "\x{02C8}", "\x{030E}", undef     , undef     ,
+  "\x{0180}", "\x{0111}", "\x{0221}", "\x{1D91}", "\x{1D07}", "g"       , "\x{027F}", "\x{0285}",
+  "\x{1D0A}", "\x{029E}", "\x{019A}", "\x{03BB}", "\x{019B}", "\x{026E}", "\x{0235}", "\x{AB62}",
+  "\x{03C9}", "\x{AB65}", "\x{0286}", "\x{01AB}", "\x{0236}", "\x{02A6}", "\x{02AE}", "\x{02AF}",
+  "\x{0293}", "\x{01B9}", "\x{044C}", "\x{044A}", "\x{02C0}", "\x{02C2}", "\x{02C3}", "\x{2502}",
+
+  "\x{1D00}", "\x{0188}", "\x{0297}", "\x{02A4}", "\x{025A}", "\x{029A}", "\x{025E}", "\x{025D}",
+  "\x{0264}", "\x{029B}", "\x{0267}", "\x{029C}", "\x{0269}", "\x{025F}", "\x{0199}", "\x{029F}",
+  "\x{026E}", "\x{0277}", "\x{01A5}", "\x{02A0}", "\x{027C}", "\x{027A}", "\x{01AD}", "\x{0276}",
+  "\x{0287}", "\x{02A7}", "\x{1D1C}", "\x{0296}", "\x{02A1}", "\x{02A2}", "\x{0225}", "\x{01BF}",
+  "\x{0299}", "\x{0253}", "\x{0257}", "\x{0256}", "\x{0260}", "\x{0262}", UTF(0xE6) , UTF(0xE7) ,
+  "\x{0127}", "\x{025F}", "\x{0284}", "\x{026B}", "\x{026C}", "\x{026D}", "\x{0270}", "\x{0273}",
+  "\x{0274}", "\x{0272}", "\x{0298}", "\x{027D}", "\x{0279}", "\x{027B}", "\x{0280}", "\x{0153}",
+  UTF(0xF8) , "\x{0282}", "\x{0288}", "\x{028D}", "\x{0290}", "\x{0291}", UTF(0xFE) , "\x{0195}",
+
+];
+
+DeclareFontMap('T3', $T3MAP);
+
+# Ligatures of the TIPA fonts: "" is secondary stress, || a lateral click.
+my $is_t3 = sub { my $enc = $_[0] && $_[0]->getEncoding; $enc && ($enc eq 'T3'); };
+DefLigature(qr{\x{02C8}\x{02C8}}, "\x{02CC}", fontTest => $is_t3);
+DefLigature(qr{\x{01C0}\x{01C0}}, "\x{01C1}", fontTest => $is_t3);
+
+1;
